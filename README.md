@@ -1,7 +1,5 @@
 # EventFuse
 
-![Python CI](https://github.com/Arax7X/event-fuse/actions/workflows/check.yml/badge.svg)
-![Release](https://img.shields.io/github/v/release/Arax7X/event-fuse)
 
 EventFuse is an offline defensive JSON Lines correlator for authentication, privilege, DNS, process, and network events.
 
