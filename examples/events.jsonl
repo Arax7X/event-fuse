@@ -1,0 +1,4 @@
+{"type":"ssh_failed","severity":"medium","source":"203.0.113.10","user":"root"}
+{"type":"ssh_failed","severity":"medium","source":"203.0.113.10","user":"root"}
+{"type":"ssh_failed","severity":"medium","source":"203.0.113.10","user":"root"}
+{"type":"sudo","severity":"high","user":"root"}
