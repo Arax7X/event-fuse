@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional
+
+
+def read_events(path: Path) -> List[dict]:
+    events = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"{path}:{line_number}: invalid JSON: {error}") from error
+        if not isinstance(event, dict):
+            raise ValueError(f"{path}:{line_number}: event must be a JSON object")
+        events.append(event)
+    return events
+
+
+def normalize(events: Iterable[dict]) -> List[dict]:
+    normalized = []
+    for event in events:
+        item = dict(event)
+        item["type"] = str(item.get("type", "unknown")).lower()
+        item["severity"] = str(item.get("severity", "info")).lower()
+        normalized.append(item)
+    return normalized
+
+
+def correlate(events: List[dict]) -> dict:
+    events = normalize(events)
+    by_source: Dict[str, List[dict]] = defaultdict(list)
+    by_user: Dict[str, List[dict]] = defaultdict(list)
+    type_counts = Counter()
+    severity_counts = Counter()
+    incidents = []
+
+    for event in events:
+        event_type = event["type"]
+        severity = event["severity"]
+        type_counts[event_type] += 1
+        severity_counts[severity] += 1
+        source = event.get("source")
+        user = event.get("user")
+        if source:
+            by_source[str(source)].append(event)
+        if user:
+            by_user[str(user)].append(event)
+
+    for source, source_events in by_source.items():
+        failed_auth = sum(
+            event["type"] in {"ssh_failed", "auth_failed", "login_failed"}
+            for event in source_events
+        )
+        dns_or_network = sum(
+            event["type"] in {"dns_query", "network_connection", "socket_connection"}
+            for event in source_events
+        )
+        if failed_auth >= 3:
+            incidents.append({
+                "kind": "repeated-auth-source",
+                "severity": "high" if failed_auth >= 10 else "medium",
+                "source": source,
+                "failed_auth": failed_auth,
+                "related_events": len(source_events),
+                "recommendation": "Review authentication throttling, source reputation, and access controls.",
+            })
+        elif dns_or_network >= 3:
+            incidents.append({
+                "kind": "source-network-burst",
+                "severity": "medium",
+                "source": source,
+                "network_events": dns_or_network,
+                "related_events": len(source_events),
+                "recommendation": "Review the source in the context of authorized DNS and network activity.",
+            })
+
+    for user, user_events in by_user.items():
+        sudo_events = sum(event["type"] in {"sudo", "privilege_change"} for event in user_events)
+        failures = sum(
+            event["type"] in {"auth_failed", "ssh_failed", "login_failed"}
+            for event in user_events
+        )
+        if sudo_events and failures:
+            incidents.append({
+                "kind": "privilege-and-auth-correlation",
+                "severity": "high",
+                "user": user,
+                "sudo_events": sudo_events,
+                "failures": failures,
+                "recommendation": "Review privilege usage and authentication failures in the same account timeline.",
+            })
+
+    incidents.sort(
+        key=lambda incident: (
+            {"high": 0, "medium": 1, "low": 2, "info": 3}[incident["severity"]],
+            incident["kind"],
+        )
+    )
+    score = 100
+    score -= sum({"high": 15, "medium": 8, "low": 3, "info": 0}[item["severity"]] for item in incidents)
+    score = max(score, 0)
+
+    return {
+        "events": len(events),
+        "type_counts": dict(type_counts),
+        "severity_counts": dict(severity_counts),
+        "score": score,
+        "incidents": incidents,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Offline defensive JSON Lines event correlator.")
+    parser.add_argument("inputs", nargs="+")
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    args = parser.parse_args()
+
+    events = []
+    try:
+        for input_name in args.inputs:
+            events.extend(read_events(Path(input_name)))
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+    report = correlate(events)
+    if args.as_json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"Events: {report['events']}")
+        print(f"Score: {report['score']}/100")
+        if not report["incidents"]:
+            print("No correlated incidents found")
+        else:
+            for incident in report["incidents"]:
+                print(
+                    f"[{incident['severity']}] {incident['kind']} — "
+                    f"{incident['recommendation']}"
+                )
+    return 1 if any(item["severity"] == "high" for item in report["incidents"]) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
