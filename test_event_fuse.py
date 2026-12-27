@@ -62,6 +62,12 @@ class Regressions(unittest.TestCase):
         self.assertEqual(report["type_counts"], {"unknown": 1})
         self.assertEqual(report["severity_counts"], {"info": 1})
 
+class Spraying(unittest.TestCase):
+    def test_rule(self):
+        events = [{"type": "login_failed", "source": "1.2.3.4", "user": f"u{n}"} for n in range(5)]
+        kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+        self.assertIn("password-spraying", kinds)
+
 
 if __name__ == "__main__":
     unittest.main()

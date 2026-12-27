@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Finds password spraying: one source, many accounts.
 - A null type or severity counts as missing, not as the word "none"
 - The text report says which source or user each incident is about
 
