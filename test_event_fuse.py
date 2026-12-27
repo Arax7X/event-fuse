@@ -29,6 +29,19 @@ class EventFuseTests(unittest.TestCase):
         ])
         assert report["incidents"] == []
 
+class Regressions(unittest.TestCase):
+    def test_windows_byte_order_mark_is_accepted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "e.jsonl"
+            path.write_text('{"type": "sudo"}\n', encoding="utf-8-sig")
+            self.assertEqual(event_fuse.read_events(path), [{"type": "sudo"}])
+
+    def test_failed_logins_do_not_hide_network_activity(self):
+        events = [{"type": kind, "source": "h"}
+                  for kind in ["auth_failed"] * 3 + ["dns_query"] * 3]
+        kinds = {i["kind"] for i in event_fuse.correlate(events)["incidents"]}
+        self.assertEqual(kinds, {"repeated-auth-source", "source-network-burst"})
+
 
 if __name__ == "__main__":
     unittest.main()

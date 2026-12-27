@@ -9,7 +9,7 @@ from typing import Dict, Iterable, List, Optional
 
 def read_events(path: Path) -> List[dict]:
     events = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").splitlines(), 1):
         if not line.strip():
             continue
         try:
@@ -70,7 +70,7 @@ def correlate(events: List[dict]) -> dict:
                 "related_events": len(source_events),
                 "recommendation": "Review authentication throttling, source reputation, and access controls.",
             })
-        elif dns_or_network >= 3:
+        if dns_or_network >= 3:
             incidents.append({
                 "kind": "source-network-burst",
                 "severity": "medium",
@@ -127,7 +127,7 @@ def main() -> int:
             events.extend(read_events(Path(input_name)))
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
-        return 1
+        return 2
 
     report = correlate(events)
     if args.as_json:
