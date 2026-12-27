@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -41,6 +43,19 @@ class Regressions(unittest.TestCase):
                   for kind in ["auth_failed"] * 3 + ["dns_query"] * 3]
         kinds = {i["kind"] for i in event_fuse.correlate(events)["incidents"]}
         self.assertEqual(kinds, {"repeated-auth-source", "source-network-burst"})
+
+    def test_text_report_names_the_source(self):
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "e.jsonl"
+            path.write_text('{"type": "auth_failed", "source": "10.2.2.2"}\n' * 3, encoding="utf-8")
+            old, sys.argv = sys.argv, ["event_fuse", str(path)]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    event_fuse.main()
+            finally:
+                sys.argv = old
+        self.assertIn("(10.2.2.2)", out.getvalue())
 
 
 if __name__ == "__main__":

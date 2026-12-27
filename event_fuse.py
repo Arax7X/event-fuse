@@ -139,8 +139,9 @@ def main() -> int:
             print("No correlated incidents found")
         else:
             for incident in report["incidents"]:
+                who = incident.get("source") or incident.get("user")
                 print(
-                    f"[{incident['severity']}] {incident['kind']} — "
+                    f"[{incident['severity']}] {incident['kind']} ({who}) — "
                     f"{incident['recommendation']}"
                 )
     return 1 if any(item["severity"] == "high" for item in report["incidents"]) else 0
