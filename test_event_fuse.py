@@ -68,6 +68,12 @@ class Spraying(unittest.TestCase):
         kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
         self.assertIn("password-spraying", kinds)
 
+class Guessed(unittest.TestCase):
+    def test_rule(self):
+        events = [{"type": "login_failed", "source": "a"}] * 3 + [{"type": "login_success", "source": "a"}]
+        kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+        self.assertIn("success-after-failures", kinds)
+
 
 if __name__ == "__main__":
     unittest.main()

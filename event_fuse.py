@@ -83,6 +83,20 @@ def correlate(events: List[dict]) -> dict:
                 "related_events": len(source_events),
                 "recommendation": "Block the source and check those accounts for successful logins.",
             })
+        failed_first = 0
+        for event in source_events:
+            if event["type"] in {"ssh_failed", "auth_failed", "login_failed"}:
+                failed_first += 1
+            elif event["type"] in {"ssh_accepted", "auth_success", "login_success"} and failed_first >= 3:
+                incidents.append({
+                    "kind": "success-after-failures",
+                    "severity": "high",
+                    "source": source,
+                    "failed_auth": failed_first,
+                    "related_events": len(source_events),
+                    "recommendation": "Check this login now: it may be a guessed password.",
+                })
+                break
         if dns_or_network >= 3:
             incidents.append({
                 "kind": "source-network-burst",
