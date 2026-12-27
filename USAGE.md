@@ -34,3 +34,11 @@ python3 -m py_compile event_fuse.py
 ## Newer incidents
 
 Also reports password spraying and a successful login after repeated failures. The second needs events in time order.
+
+## In pipelines
+
+```sh
+event-fuse events.jsonl --fail-on medium
+```
+
+`--fail-on` sets the lowest severity that gives exit status 1: high (default), medium, low or never.
