@@ -30,3 +30,7 @@ python3 event_fuse.py ssh.jsonl sudo.jsonl dns.jsonl --json
 python3 -m unittest test_event_fuse.py
 python3 -m py_compile event_fuse.py
 ```
+
+## Newer incidents
+
+Also reports password spraying and a successful login after repeated failures. The second needs events in time order.
