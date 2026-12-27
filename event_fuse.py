@@ -142,11 +142,13 @@ def correlate(events: List[dict]) -> dict:
     }
 
 
-def main() -> int:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline defensive JSON Lines event correlator.")
     parser.add_argument("inputs", nargs="+")
     parser.add_argument("--json", action="store_true", dest="as_json")
-    args = parser.parse_args()
+    parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
+                        help="lowest severity that gives exit status 1")
+    args = parser.parse_args(argv)
 
     events = []
     try:
@@ -171,7 +173,9 @@ def main() -> int:
                     f"[{incident['severity']}] {incident['kind']} ({who}) — "
                     f"{incident['recommendation']}"
                 )
-    return 1 if any(item["severity"] == "high" for item in report["incidents"]) else 0
+    levels = {"high": {"high"}, "medium": {"high", "medium"},
+              "low": {"high", "medium", "low"}, "never": set()}[args.fail_on]
+    return 1 if any(item["severity"] in levels for item in report["incidents"]) else 0
 
 
 if __name__ == "__main__":

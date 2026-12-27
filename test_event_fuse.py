@@ -74,6 +74,12 @@ class Guessed(unittest.TestCase):
         kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
         self.assertIn("success-after-failures", kinds)
 
+class FailOn(unittest.TestCase):
+    def test_option_is_checked(self):
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            event_fuse.main(["--fail-on", "sometimes", "x"])
+
 
 if __name__ == "__main__":
     unittest.main()
