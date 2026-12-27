@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A null type or severity counts as missing, not as the word "none"
 - The text report says which source or user each incident is about
 
 ## 0.1.0

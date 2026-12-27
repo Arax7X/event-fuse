@@ -26,8 +26,8 @@ def normalize(events: Iterable[dict]) -> List[dict]:
     normalized = []
     for event in events:
         item = dict(event)
-        item["type"] = str(item.get("type", "unknown")).lower()
-        item["severity"] = str(item.get("severity", "info")).lower()
+        item["type"] = str(item.get("type") or "unknown").lower()
+        item["severity"] = str(item.get("severity") or "info").lower()
         normalized.append(item)
     return normalized
 

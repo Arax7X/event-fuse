@@ -57,6 +57,11 @@ class Regressions(unittest.TestCase):
                 sys.argv = old
         self.assertIn("(10.2.2.2)", out.getvalue())
 
+    def test_null_fields(self):
+        report = event_fuse.correlate([{"type": None, "severity": None}])
+        self.assertEqual(report["type_counts"], {"unknown": 1})
+        self.assertEqual(report["severity_counts"], {"info": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
