@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--allow CIDR` leaves out findings from trusted networks.
 - Reports a successful login after repeated failures.
 - Finds password spraying: one source, many accounts.
 - A null type or severity counts as missing, not as the word "none"

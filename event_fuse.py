@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import ipaddress
 import json
 import sys
 from collections import Counter, defaultdict
@@ -142,12 +143,22 @@ def correlate(events: List[dict]) -> dict:
     }
 
 
+def trusted(source, networks) -> bool:
+    try:
+        address = ipaddress.ip_address(str(source))
+    except ValueError:
+        return False
+    return any(address in network for network in networks)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline defensive JSON Lines event correlator.")
     parser.add_argument("inputs", nargs="+")
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
+    parser.add_argument("--allow", action="append", default=[], metavar="CIDR", type=ipaddress.ip_network,
+                        help="trusted network whose findings are left out (repeatable)")
     args = parser.parse_args(argv)
 
     events = []
@@ -159,6 +170,7 @@ def main(argv=None) -> int:
         return 2
 
     report = correlate(events)
+    report["incidents"] = [i for i in report["incidents"] if not trusted(i.get("source"), args.allow)]
     if args.as_json:
         print(json.dumps(report, indent=2))
     else:

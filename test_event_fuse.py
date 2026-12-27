@@ -80,6 +80,14 @@ class FailOn(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             event_fuse.main(["--fail-on", "sometimes", "x"])
 
+class Allow(unittest.TestCase):
+    def test_trusted_network(self):
+        import ipaddress
+        networks = [ipaddress.ip_network("10.0.0.0/8")]
+        self.assertTrue(event_fuse.trusted("10.2.3.4", networks))
+        self.assertFalse(event_fuse.trusted("11.0.0.1", networks))
+        self.assertFalse(event_fuse.trusted("build-server", networks))
+
 
 if __name__ == "__main__":
     unittest.main()
