@@ -99,6 +99,16 @@ class AllowedScore(unittest.TestCase):
                 event_fuse.main([str(path), "--allow", "10.0.0.0/8", "--json"])
         self.assertEqual(json.loads(out.getvalue())["score"], 100)
 
+class DeeplyNested(unittest.TestCase):
+    def test_no_crash(self):
+        import contextlib, io, sys, tempfile, event_fuse
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
+            path = Path(folder) / "e.jsonl"
+            path.write_text("[" * 100000)
+            self.assertEqual(event_fuse.main([str(path)]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

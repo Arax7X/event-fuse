@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very deeply nested input is reported as invalid instead of crashing.
 - `--allow` no longer counts hidden findings in the score.
 - `--allow CIDR` leaves out findings from trusted networks.
 - Reports a successful login after repeated failures.

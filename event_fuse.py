@@ -15,7 +15,7 @@ def read_events(path: Path) -> List[dict]:
             continue
         try:
             event = json.loads(line)
-        except json.JSONDecodeError as error:
+        except (json.JSONDecodeError, RecursionError) as error:
             raise ValueError(f"{path}:{line_number}: invalid JSON: {error}") from error
         if not isinstance(event, dict):
             raise ValueError(f"{path}:{line_number}: event must be a JSON object")
