@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- One or two failed logins plus sudo use is now medium, so it no longer fails a run by default.
 - Events that carry a time are put in order first, so several files or newest-first exports work.
 - A Unicode line separator inside a value no longer makes the whole file unreadable.
 - Very deeply nested input is reported as invalid instead of crashing.

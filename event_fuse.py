@@ -138,7 +138,8 @@ def correlate(events: List[dict]) -> dict:
         if sudo_events and failures:
             incidents.append({
                 "kind": "privilege-and-auth-correlation",
-                "severity": "high",
+                # One mistyped password before using sudo is everyday work.
+                "severity": "high" if failures >= 3 else "medium",
                 "user": user,
                 "sudo_events": sudo_events,
                 "failures": failures,

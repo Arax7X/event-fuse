@@ -134,5 +134,16 @@ class TimeOrder(unittest.TestCase):
         self.assertNotIn("success-after-failures", kinds)
 
 
+class OneTypo(unittest.TestCase):
+    def severity(self, failures):
+        events = [{"type": "ssh_failed", "user": "al"}] * failures + [{"type": "sudo", "user": "al"}]
+        found = event_fuse.correlate(events)["incidents"]
+        return [i["severity"] for i in found if i["kind"] == "privilege-and-auth-correlation"]
+
+    def test_one_typo_is_not_high(self):
+        self.assertEqual(self.severity(1), ["medium"])
+        self.assertEqual(self.severity(3), ["high"])
+
+
 if __name__ == "__main__":
     unittest.main()
