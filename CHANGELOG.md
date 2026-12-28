@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Events that carry a time are put in order first, so several files or newest-first exports work.
 - A Unicode line separator inside a value no longer makes the whole file unreadable.
 - Very deeply nested input is reported as invalid instead of crashing.
 - `--allow` no longer counts hidden findings in the score.

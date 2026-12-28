@@ -118,5 +118,21 @@ class LineSeparator(unittest.TestCase):
             self.assertEqual([e["user"] for e in event_fuse.read_events(path)], ["a\u2028b"])
 
 
+class TimeOrder(unittest.TestCase):
+    def events(self):
+        success = [{"type": "auth_success", "source": "h", "timestamp": "2026-12-01T10:05:00Z"}]
+        failures = [{"type": "auth_failed", "source": "h", "timestamp": f"2026-12-01T10:0{n}:00Z"} for n in range(3)]
+        return success + failures
+
+    def test_success_listed_first_is_still_after_the_failures(self):
+        kinds = [i["kind"] for i in event_fuse.correlate(self.events())["incidents"]]
+        self.assertIn("success-after-failures", kinds)
+
+    def test_events_without_times_keep_their_order(self):
+        events = [{"type": "auth_success", "source": "h"}] + [{"type": "auth_failed", "source": "h"}] * 3
+        kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+        self.assertNotIn("success-after-failures", kinds)
+
+
 if __name__ == "__main__":
     unittest.main()

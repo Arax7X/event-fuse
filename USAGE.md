@@ -46,3 +46,7 @@ event-fuse events.jsonl --fail-on medium
 ## Trusted networks
 
 `--allow 10.0.0.0/8` leaves out findings that come from that network, such as your own scanner. Repeat it for more than one. The counts still include that traffic.
+
+## Time order
+
+When every event has a `timestamp`, `time` or `@timestamp` field (ISO 8601 or seconds), events are sorted before they are compared. Otherwise they are read in the order given.

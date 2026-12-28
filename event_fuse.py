@@ -4,6 +4,7 @@ import ipaddress
 import json
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
@@ -33,8 +34,28 @@ def normalize(events: Iterable[dict]) -> List[dict]:
     return normalized
 
 
+def event_time(event: dict) -> Optional[float]:
+    value = event.get("timestamp", event.get("time", event.get("@timestamp")))
+    if isinstance(value, (int, float)):
+        return float(value)
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    # A time without a zone is read as UTC.
+    return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp()
+
+
+def in_time_order(events: List[dict]) -> List[dict]:
+    """Sorted by time when every event has one, otherwise as given."""
+    times = [event_time(event) for event in events]
+    if None in times:
+        return events
+    return [event for _, event in sorted(zip(times, events), key=lambda pair: pair[0])]
+
+
 def correlate(events: List[dict]) -> dict:
-    events = normalize(events)
+    events = in_time_order(normalize(events))
     by_source: Dict[str, List[dict]] = defaultdict(list)
     by_user: Dict[str, List[dict]] = defaultdict(list)
     type_counts = Counter()
