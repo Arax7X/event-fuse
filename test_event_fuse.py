@@ -110,5 +110,13 @@ class DeeplyNested(unittest.TestCase):
             self.assertEqual(event_fuse.main([str(path)]), 2)
 
 
+class LineSeparator(unittest.TestCase):
+    def test_a_separator_inside_a_value_is_not_a_new_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "e.jsonl"
+            path.write_text('{"type":"auth_failed","user":"a\u2028b"}\r\n', encoding="utf-8")
+            self.assertEqual([e["user"] for e in event_fuse.read_events(path)], ["a\u2028b"])
+
+
 if __name__ == "__main__":
     unittest.main()

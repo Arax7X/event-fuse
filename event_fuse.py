@@ -10,7 +10,7 @@ from typing import Dict, Iterable, List, Optional
 
 def read_events(path: Path) -> List[dict]:
     events = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").splitlines(), 1):
+    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").split("\n"), 1):
         if not line.strip():
             continue
         try:
