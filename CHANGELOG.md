@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--allow` no longer counts hidden findings in the score.
 - `--allow CIDR` leaves out findings from trusted networks.
 - Reports a successful login after repeated failures.
 - Finds password spraying: one source, many accounts.

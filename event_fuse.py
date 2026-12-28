@@ -171,6 +171,8 @@ def main(argv=None) -> int:
 
     report = correlate(events)
     report["incidents"] = [i for i in report["incidents"] if not trusted(i.get("source"), args.allow)]
+    report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3, "info": 0}[i["severity"]]
+                                       for i in report["incidents"]))
     if args.as_json:
         print(json.dumps(report, indent=2))
     else:
