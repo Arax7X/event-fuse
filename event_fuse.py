@@ -54,7 +54,7 @@ def in_time_order(events: List[dict]) -> List[dict]:
     return [event for _, event in sorted(zip(times, events), key=lambda pair: pair[0])]
 
 
-def correlate(events: List[dict]) -> dict:
+def correlate(events: List[dict], network_threshold: int = 20) -> dict:
     events = in_time_order(normalize(events))
     by_source: Dict[str, List[dict]] = defaultdict(list)
     by_user: Dict[str, List[dict]] = defaultdict(list)
@@ -119,7 +119,7 @@ def correlate(events: List[dict]) -> dict:
                     "recommendation": "Check this login now: it may be a guessed password.",
                 })
                 break
-        if dns_or_network >= 3:
+        if dns_or_network >= network_threshold:
             incidents.append({
                 "kind": "source-network-burst",
                 "severity": "medium",
@@ -181,7 +181,11 @@ def main(argv=None) -> int:
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--allow", action="append", default=[], metavar="CIDR", type=ipaddress.ip_network,
                         help="trusted network whose findings are left out (repeatable)")
+    parser.add_argument("--network-threshold", type=int, default=20, metavar="N",
+                        help="DNS or network events from one source that count as a burst (default 20)")
     args = parser.parse_args(argv)
+    if args.network_threshold < 1:
+        parser.error("--network-threshold must be at least 1")
 
     events = []
     try:
@@ -191,7 +195,7 @@ def main(argv=None) -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 
-    report = correlate(events)
+    report = correlate(events, args.network_threshold)
     report["incidents"] = [i for i in report["incidents"] if not trusted(i.get("source"), args.allow)]
     report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3, "info": 0}[i["severity"]]
                                        for i in report["incidents"]))

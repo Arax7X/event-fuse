@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A network burst now needs 20 events from one source instead of 3; `--network-threshold` changes it.
 - One or two failed logins plus sudo use is now medium, so it no longer fails a run by default.
 - Events that carry a time are put in order first, so several files or newest-first exports work.
 - A Unicode line separator inside a value no longer makes the whole file unreadable.

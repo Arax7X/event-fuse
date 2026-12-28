@@ -40,7 +40,7 @@ class Regressions(unittest.TestCase):
 
     def test_failed_logins_do_not_hide_network_activity(self):
         events = [{"type": kind, "source": "h"}
-                  for kind in ["auth_failed"] * 3 + ["dns_query"] * 3]
+                  for kind in ["auth_failed"] * 3 + ["dns_query"] * 20]
         kinds = {i["kind"] for i in event_fuse.correlate(events)["incidents"]}
         self.assertEqual(kinds, {"repeated-auth-source", "source-network-burst"})
 
@@ -143,6 +143,13 @@ class OneTypo(unittest.TestCase):
     def test_one_typo_is_not_high(self):
         self.assertEqual(self.severity(1), ["medium"])
         self.assertEqual(self.severity(3), ["high"])
+
+
+class FewLookups(unittest.TestCase):
+    def test_a_few_dns_queries_are_not_a_burst(self):
+        events = [{"type": "dns_query", "source": "h"}] * 3
+        self.assertEqual(event_fuse.correlate(events)["incidents"], [])
+        self.assertEqual(len(event_fuse.correlate(events, 3)["incidents"]), 1)
 
 
 if __name__ == "__main__":

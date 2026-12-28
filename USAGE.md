@@ -50,3 +50,7 @@ event-fuse events.jsonl --fail-on medium
 ## Time order
 
 When every event has a `timestamp`, `time` or `@timestamp` field (ISO 8601 or seconds), events are sorted before they are compared. Otherwise they are read in the order given.
+
+## Network bursts
+
+A source needs 20 DNS or network events to be reported. Change this with `--network-threshold N`.
