@@ -24,6 +24,8 @@ python3 event_fuse.py ssh.jsonl sudo.jsonl dns.jsonl --json
 {"type":"ssh_failed","severity":"medium","source":"203.0.113.10","user":"root"}
 ```
 
+A file holding one JSON array of events works too.
+
 ## Development
 
 ```bash

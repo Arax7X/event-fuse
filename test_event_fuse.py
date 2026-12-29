@@ -157,6 +157,19 @@ class Milliseconds(unittest.TestCase):
         events.append({"type": "auth_success", "source": "h", "timestamp": "2026-12-29T23:00:00Z"})
         kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
         self.assertIn("success-after-failures", kinds)
+class ArrayExport(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "events.json")
+            path.write_text(text)
+            return event_fuse.read_events(path)
+
+    def test_a_json_array_is_read(self):
+        events = [{"type": "auth_failed"}] * 2
+        self.assertEqual(self.read(json.dumps(events, indent=2)), events)
+        for text in ("[1, 2]", "[{}", '[{}]\n[{}]'):
+            with self.assertRaises(ValueError):
+                self.read(text)
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,8 +10,18 @@ from typing import Dict, Iterable, List, Optional
 
 
 def read_events(path: Path) -> List[dict]:
+    """One event per line, or a whole file holding one JSON array."""
     events = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").split("\n"), 1):
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    if text.lstrip().startswith("["):
+        try:
+            events = json.loads(text)
+        except (json.JSONDecodeError, RecursionError) as error:
+            raise ValueError(f"{path}: invalid JSON: {error}") from error
+        if not isinstance(events, list) or not all(isinstance(event, dict) for event in events):
+            raise ValueError(f"{path}: every event must be a JSON object")
+        return events
+    for line_number, line in enumerate(text.split("\n"), 1):
         if not line.strip():
             continue
         try:

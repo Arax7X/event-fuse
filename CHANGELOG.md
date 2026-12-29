@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A file holding one JSON array of events can be read, not only JSON Lines.
 - Times given in milliseconds are no longer sorted thousands of years after times written as text.
 - A network burst now needs 20 events from one source instead of 3; `--network-threshold` changes it.
 - One or two failed logins plus sudo use is now medium, so it no longer fails a run by default.
