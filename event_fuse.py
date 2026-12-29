@@ -181,6 +181,8 @@ def trusted(source, networks) -> bool:
         address = ipaddress.ip_address(str(source))
     except ValueError:
         return False
+    # A server listening on IPv6 writes IPv4 clients as ::ffff:10.0.0.1.
+    address = getattr(address, "ipv4_mapped", None) or address
     return any(address in network for network in networks)
 
 
