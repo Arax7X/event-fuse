@@ -174,6 +174,17 @@ class MappedAddress(unittest.TestCase):
     def test_allow_covers_ipv4_written_as_ipv6(self):
         import ipaddress
         self.assertTrue(event_fuse.trusted("::ffff:10.1.2.3", [ipaddress.ip_network("10.0.0.0/8")]))
+class FieldNames(unittest.TestCase):
+    def spraying(self, make):
+        events = [{"type": "auth_failed", **make(n)} for n in range(6)]
+        found = event_fuse.correlate(events)["incidents"]
+        return [(i["source"], i["accounts"]) for i in found if i["kind"] == "password-spraying"]
+
+    def test_nested_objects_and_other_names(self):
+        for make in (lambda n: {"source": {"ip": "203.0.113.9", "port": n}, "user": {"name": f"u{n}"}},
+                     lambda n: {"src_ip": "203.0.113.9", "username": f"u{n}"},
+                     lambda n: {"source.ip": "203.0.113.9", "user.name": f"u{n}"}):
+            self.assertEqual(self.spraying(make), [("203.0.113.9", 6)])
 
 if __name__ == "__main__":
     unittest.main()

@@ -34,12 +34,24 @@ def read_events(path: Path) -> List[dict]:
     return events
 
 
+def named(event: dict, field: str, inner: tuple, others: tuple):
+    """The source or user, also as nested objects and under other common names."""
+    for value in [event.get(field), *map(event.get, others)]:
+        if isinstance(value, dict):
+            value = next((value[key] for key in inner if value.get(key)), None)
+        if value:
+            return value
+    return None
+
+
 def normalize(events: Iterable[dict]) -> List[dict]:
     normalized = []
     for event in events:
         item = dict(event)
         item["type"] = str(item.get("type") or "unknown").lower()
         item["severity"] = str(item.get("severity") or "info").lower()
+        item["source"] = named(item, "source", ("ip", "address"), ("src_ip", "source_ip", "source.ip"))
+        item["user"] = named(item, "user", ("name", "id"), ("username", "user.name"))
         normalized.append(item)
     return normalized
 

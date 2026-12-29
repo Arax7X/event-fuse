@@ -26,6 +26,8 @@ python3 event_fuse.py ssh.jsonl sudo.jsonl dns.jsonl --json
 
 A file holding one JSON array of events works too.
 
+The source may also be given as `src_ip`, `source_ip` or a nested `source.ip`, and the user as `username` or a nested `user.name`.
+
 ## Development
 
 ```bash
