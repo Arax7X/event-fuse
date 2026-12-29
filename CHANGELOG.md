@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Can be installed with pipx or pip, which adds a `event-fuse` command.
 - `--csv` exports findings for spreadsheets.
 - `--markdown` prints a table of findings.
 - The source and user are also read from nested objects (`source.ip`, `user.name`) and from `src_ip`, `source_ip` and `username`. Such events used to report nothing.

@@ -66,3 +66,12 @@ A source needs 20 DNS or network events to be reported. Change this with `--netw
 ## Spreadsheet export
 
 `--csv > findings.csv` opens in Excel. Text that Excel would run as a formula is quoted.
+
+## Install as a command
+
+```sh
+pipx install git+https://github.com/Arax7X/event-fuse
+event-fuse --help
+```
+
+`pip install` works too, inside a virtual environment.
