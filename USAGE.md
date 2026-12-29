@@ -58,3 +58,7 @@ When every event has a `timestamp`, `time` or `@timestamp` field (ISO 8601 or se
 ## Network bursts
 
 A source needs 20 DNS or network events to be reported. Change this with `--network-threshold N`.
+
+## Markdown report
+
+`--markdown` prints the findings as a table for a ticket or an incident note.

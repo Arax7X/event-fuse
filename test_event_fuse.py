@@ -186,5 +186,21 @@ class FieldNames(unittest.TestCase):
                      lambda n: {"source.ip": "203.0.113.9", "user.name": f"u{n}"}):
             self.assertEqual(self.spraying(make), [("203.0.113.9", 6)])
 
+
+class MarkdownTests(unittest.TestCase):
+    def test_header_and_rows(self):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        import event_fuse
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "e.jsonl"
+            path.write_text('{"timestamp":"2026-01-01T00:00:00Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:01Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:02Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:03Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:04Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:05Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:06Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:07Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:08Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                event_fuse.main([str(path), "--markdown"])
+        lines = out.getvalue().splitlines()
+        self.assertTrue(lines[0].startswith('| Severity |'), lines)
+        self.assertGreater(len(lines), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

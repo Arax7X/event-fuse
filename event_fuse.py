@@ -198,10 +198,24 @@ def trusted(source, networks) -> bool:
     return any(address in network for network in networks)
 
 
+def markdown_table(header, rows):
+    cell = lambda value: str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    lines += ["| " + " | ".join(map(cell, row)) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def table_rows(report):
+    return [[f["severity"], f["kind"], f.get("source") or "", f.get("user") or "", f["recommendation"]]
+            for f in report["incidents"]]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline defensive JSON Lines event correlator.")
     parser.add_argument("inputs", nargs="+")
-    parser.add_argument("--json", action="store_true", dest="as_json")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", dest="as_json")
+    output.add_argument("--markdown", action="store_true", help="a table for tickets and reports")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--allow", action="append", default=[], metavar="CIDR", type=ipaddress.ip_network,
@@ -226,6 +240,8 @@ def main(argv=None) -> int:
                                        for i in report["incidents"]))
     if args.as_json:
         print(json.dumps(report, indent=2))
+    elif args.markdown:
+        print(markdown_table(["Severity", "Finding", "Source", "User", "What to do"], table_rows(report)))
     else:
         print(f"Events: {report['events']}")
         print(f"Score: {report['score']}/100")
