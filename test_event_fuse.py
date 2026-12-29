@@ -151,6 +151,12 @@ class FewLookups(unittest.TestCase):
         self.assertEqual(event_fuse.correlate(events)["incidents"], [])
         self.assertEqual(len(event_fuse.correlate(events, 3)["incidents"]), 1)
 
+class Milliseconds(unittest.TestCase):
+    def test_milliseconds_sort_with_written_times(self):
+        events = [{"type": "auth_failed", "source": "h", "timestamp": 1798538400000 + n} for n in range(3)]
+        events.append({"type": "auth_success", "source": "h", "timestamp": "2026-12-29T23:00:00Z"})
+        kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+        self.assertIn("success-after-failures", kinds)
 
 if __name__ == "__main__":
     unittest.main()
