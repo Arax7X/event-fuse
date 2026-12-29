@@ -62,3 +62,7 @@ A source needs 20 DNS or network events to be reported. Change this with `--netw
 ## Markdown report
 
 `--markdown` prints the findings as a table for a ticket or an incident note.
+
+## Spreadsheet export
+
+`--csv > findings.csv` opens in Excel. Text that Excel would run as a formula is quoted.

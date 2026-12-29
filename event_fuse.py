@@ -2,6 +2,8 @@
 import argparse
 import ipaddress
 import json
+import re
+import csv
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -210,12 +212,27 @@ def table_rows(report):
             for f in report["incidents"]]
 
 
+def safe_cell(value):
+    """Excel runs a cell that starts with = + - or @ as a formula, so text is quoted."""
+    text = "" if value is None else str(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r") and not re.fullmatch(r"-?\d+(\.\d+)?", text):
+        return "'" + text
+    return text
+
+
+def write_csv(header, rows):
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows([safe_cell(value) for value in row] for row in rows)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline defensive JSON Lines event correlator.")
     parser.add_argument("inputs", nargs="+")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", dest="as_json")
     output.add_argument("--markdown", action="store_true", help="a table for tickets and reports")
+    output.add_argument("--csv", action="store_true", help="for spreadsheets")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--allow", action="append", default=[], metavar="CIDR", type=ipaddress.ip_network,
@@ -240,6 +257,8 @@ def main(argv=None) -> int:
                                        for i in report["incidents"]))
     if args.as_json:
         print(json.dumps(report, indent=2))
+    elif args.csv:
+        write_csv(["severity", "finding", "source", "user", "action"], table_rows(report))
     elif args.markdown:
         print(markdown_table(["Severity", "Finding", "Source", "User", "What to do"], table_rows(report)))
     else:

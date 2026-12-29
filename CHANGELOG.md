@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--csv` exports findings for spreadsheets.
 - `--markdown` prints a table of findings.
 - The source and user are also read from nested objects (`source.ip`, `user.name`) and from `src_ip`, `source_ip` and `username`. Such events used to report nothing.
 - `--allow` with an IPv4 network also covers the same address written as `::ffff:10.0.0.1`.

@@ -194,12 +194,35 @@ class MarkdownTests(unittest.TestCase):
         import event_fuse
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "e.jsonl"
-            path.write_text('{"timestamp":"2026-01-01T00:00:00Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:01Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:02Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:03Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:04Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:05Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:06Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:07Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n{"timestamp":"2026-01-01T00:00:08Z","type":"auth","source":"203.0.113.9","user":"root","outcome":"failure"}\n', encoding="utf-8")
+            path.write_text('{"timestamp":"2026-01-01T00:00:00Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:01Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:02Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:03Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:04Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:05Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:06Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:07Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:08Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n', encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 event_fuse.main([str(path), "--markdown"])
         lines = out.getvalue().splitlines()
         self.assertTrue(lines[0].startswith('| Severity |'), lines)
         self.assertGreater(len(lines), 1)
+
+
+class CsvTests(unittest.TestCase):
+    def test_header_and_rows(self):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        import event_fuse
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "e.jsonl"
+            path.write_text('{"timestamp":"2026-01-01T00:00:00Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:01Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:02Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:03Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:04Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:05Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:06Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:07Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n{"timestamp":"2026-01-01T00:00:08Z","type":"auth_failed","source":"203.0.113.9","user":"root"}\n', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                event_fuse.main([str(path), "--csv"])
+        lines = out.getvalue().splitlines()
+        self.assertTrue(lines[0].startswith('severity,'), lines)
+        self.assertGreater(len(lines), 1)
+
+
+class CsvTestsFormulas(unittest.TestCase):
+    def test_formulas_are_quoted(self):
+        import event_fuse
+        self.assertEqual(event_fuse.safe_cell("=1+1"), "'=1+1")
+        self.assertEqual(event_fuse.safe_cell("-12.50"), "-12.50")
+        self.assertEqual(event_fuse.safe_cell(None), "")
 
 
 if __name__ == "__main__":
