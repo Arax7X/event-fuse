@@ -49,6 +49,12 @@ event-fuse /var/log/auth.log
 wrong sudo passwords. Other lines are skipped. The old syslog time has no year or time zone, so
 the latest possible year and UTC are assumed; that matters only when mixing it with other files.
 
+## Time window
+
+`--window 10` reports a source only when its failures, tried accounts or network events happen
+within 10 minutes of each other. Useful for logs covering days or weeks. Every event then needs a
+time.
+
 ## In pipelines
 
 ```sh

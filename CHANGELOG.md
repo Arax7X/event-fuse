@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--window MINUTES` counts only what one source does within that time, so a few failures spread over weeks are not reported as an attack.
 - SSH and sudo logs such as `/var/log/auth.log` or `/var/log/secure` can be read directly.
 - A time written as text holding the seconds since 1970 is understood, so such events are put in order.
 - Mistyping a password now and then, each time followed by a successful login, is no longer reported as a guessed password.

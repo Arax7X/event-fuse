@@ -139,8 +139,24 @@ def in_time_order(events: List[dict]) -> List[dict]:
     return [event for _, event in sorted(zip(times, events), key=lambda pair: pair[0])]
 
 
-def correlate(events: List[dict], network_threshold: int = 20) -> dict:
+def busiest(events: List[dict], window: Optional[float], size=len) -> int:
+    """The largest size of any group of these events that falls within the window."""
+    if window is None:
+        return size(events)
+    best, start = 0, 0
+    times = [event_time(event) for event in events]
+    for end, moment in enumerate(times):
+        while moment - times[start] > window:
+            start += 1
+        best = max(best, size(events[start:end + 1]))
+    return best
+
+
+def correlate(events: List[dict], network_threshold: int = 20, window: Optional[float] = None) -> dict:
+    """With a window, in seconds, only what happens that close together counts for a source."""
     events = in_time_order(normalize(events))
+    if window is not None and any(event_time(event) is None for event in events):
+        raise ValueError("a time window needs a time on every event")
     by_source: Dict[str, List[dict]] = defaultdict(list)
     by_user: Dict[str, List[dict]] = defaultdict(list)
     type_counts = Counter()
@@ -160,14 +176,12 @@ def correlate(events: List[dict], network_threshold: int = 20) -> dict:
             by_user[str(user)].append(event)
 
     for source, source_events in by_source.items():
-        failed_auth = sum(
-            event["type"] in {"ssh_failed", "auth_failed", "login_failed"}
-            for event in source_events
-        )
-        dns_or_network = sum(
-            event["type"] in {"dns_query", "network_connection", "socket_connection"}
-            for event in source_events
-        )
+        failures_here = [event for event in source_events
+                         if event["type"] in {"ssh_failed", "auth_failed", "login_failed"}]
+        failed_auth = busiest(failures_here, window)
+        dns_or_network = busiest(
+            [event for event in source_events
+             if event["type"] in {"dns_query", "network_connection", "socket_connection"}], window)
         if failed_auth >= 3:
             incidents.append({
                 "kind": "repeated-auth-source",
@@ -177,28 +191,29 @@ def correlate(events: List[dict], network_threshold: int = 20) -> dict:
                 "related_events": len(source_events),
                 "recommendation": "Review authentication throttling, source reputation, and access controls.",
             })
-        tried = {
-            str(event["user"]) for event in source_events
-            if event.get("user") and event["type"] in {"ssh_failed", "auth_failed", "login_failed"}
-        }
-        if len(tried) >= 5:
+        tried = busiest([event for event in failures_here if event.get("user")], window,
+                        lambda group: len({str(event["user"]) for event in group}))
+        if tried >= 5:
             incidents.append({
                 "kind": "password-spraying",
                 "severity": "high",
                 "source": source,
-                "accounts": len(tried),
+                "accounts": tried,
                 "related_events": len(source_events),
                 "recommendation": "Block the source and check those accounts for successful logins.",
             })
         failed_users = []
         for event in source_events:
             if event["type"] in {"ssh_failed", "auth_failed", "login_failed"}:
-                failed_users.append(event.get("user"))
+                failed_users.append((event.get("user"), event_time(event)))
             elif event["type"] in {"ssh_accepted", "auth_success", "login_success"}:
+                if window is not None:
+                    since = event_time(event) - window
+                    failed_users = [(user, when) for user, when in failed_users if when >= since]
                 failed_first = len(failed_users)
                 if failed_first < 3:
                     # A typo or two before getting in: forget those, keep other accounts' failures.
-                    failed_users = [user for user in failed_users if user != event.get("user")]
+                    failed_users = [(user, when) for user, when in failed_users if user != event.get("user")]
                     continue
                 incidents.append({
                     "kind": "success-after-failures",
@@ -304,7 +319,11 @@ def main(argv=None) -> int:
                         help="trusted network whose findings are left out (repeatable)")
     parser.add_argument("--network-threshold", type=int, default=20, metavar="N",
                         help="DNS or network events from one source that count as a burst (default 20)")
+    parser.add_argument("--window", type=float, metavar="MINUTES",
+                        help="count only what one source does within this much time")
     args = parser.parse_args(argv)
+    if args.window is not None and not args.window > 0:
+        parser.error("--window must be above 0")
     if args.network_threshold < 1:
         parser.error("--network-threshold must be at least 1")
 
@@ -316,7 +335,12 @@ def main(argv=None) -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 
-    report = correlate(events, args.network_threshold)
+    try:
+        report = correlate(events, args.network_threshold,
+                           None if args.window is None else args.window * 60)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
     report["incidents"] = [i for i in report["incidents"] if not trusted(i.get("source"), args.allow)]
     report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3, "info": 0}[i["severity"]]
                                        for i in report["incidents"]))

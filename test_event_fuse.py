@@ -284,5 +284,26 @@ class AuthLog(unittest.TestCase):
                 self.read(text)
 
 
+class Window(unittest.TestCase):
+    def kinds(self, events, **kwargs):
+        return [i["kind"] for i in event_fuse.correlate(events, **kwargs)["incidents"]]
+
+    def test_failures_spread_over_days_are_not_an_attack(self):
+        def failed(day, second, user):
+            return {"type": "ssh_failed", "source": "198.51.100.7", "user": user,
+                    "timestamp": f"2026-01-0{day}T10:00:0{second}Z"}
+
+        slow = [failed(day, 0, f"u{day}") for day in range(1, 7)]
+        slow.append({"type": "ssh_accepted", "source": "198.51.100.7", "user": "u9",
+                     "timestamp": "2026-01-08T10:00:00Z"})
+        self.assertEqual(len(self.kinds(slow)), 3)
+        self.assertEqual(self.kinds(slow, window=600), [])
+        fast = [failed(1, second, f"u{second}") for second in range(6)]
+        fast.append(dict(failed(1, 9, "u9"), type="ssh_accepted"))
+        self.assertEqual(self.kinds(fast, window=600), self.kinds(fast))
+        with self.assertRaises(ValueError):
+            event_fuse.correlate([{"type": "ssh_failed"}], window=600)
+
+
 if __name__ == "__main__":
     unittest.main()
