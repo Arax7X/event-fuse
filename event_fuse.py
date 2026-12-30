@@ -55,6 +55,8 @@ def auth_log_events(line: str) -> List[dict]:
         used = re.match(r"(?P<user>\S+) : (?P<rest>.*COMMAND=.*)", message)
         if not used:
             return []
+        if re.match(r"(?:user NOT in sudoers|user NOT authorized on host|command not allowed) ;", used["rest"]):
+            return [dict(event, type="sudo_refused", user=used["user"])]
         wrong = re.match(r"(\d+) incorrect password attempt", used["rest"])
         # A refused command was not run, so it is not privilege use.
         if not wrong and not used["rest"].startswith(("TTY=", "PWD=")):
@@ -243,6 +245,15 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
             })
 
     for user, user_events in by_user.items():
+        refused = sum(event["type"] == "sudo_refused" for event in user_events)
+        if refused:
+            incidents.append({
+                "kind": "sudo-not-allowed",
+                "severity": "medium",
+                "user": user,
+                "refused": refused,
+                "recommendation": "Check why this account tried to run a command it may not run.",
+            })
         sudo_events = sum(event["type"] in {"sudo", "privilege_change"} for event in user_events)
         failures = sum(
             event["type"] in {"auth_failed", "ssh_failed", "login_failed"}

@@ -271,7 +271,7 @@ class AuthLog(unittest.TestCase):
             "COMMAND=/bin/su\n"
             "Jan  5 10:00:06 web sudo:    eve : user NOT in sudoers ; TTY=pts/2 ; COMMAND=/bin/su\n")
         self.assertEqual([e["type"] for e in events],
-                         ["ssh_failed"] * 3 + ["ssh_accepted", "sudo"] + ["auth_failed"] * 3)
+                         ["ssh_failed"] * 3 + ["ssh_accepted", "sudo"] + ["auth_failed"] * 3 + ["sudo_refused"])
         self.assertEqual((events[0]["source"], events[0]["user"]),
                          ("203.0.113.9", "x from 6.6.6.6 port 1"))
         self.assertIsNotNone(event_fuse.event_time(events[0]))
@@ -321,6 +321,14 @@ class GzipTests(unittest.TestCase):
             log.write_bytes(gzip.compress(b"{}\n")[:-4])
             with self.assertRaises(ValueError):
                 event_fuse.read_events(log)
+
+
+class RefusedSudoTests(unittest.TestCase):
+    def test_a_user_who_may_not_use_sudo_is_reported(self):
+        line = ("Dec 30 11:00:00 web sudo:     bob : user NOT in sudoers ; TTY=pts/0 ; "
+                "PWD=/home/bob ; USER=root ; COMMAND=/bin/bash")
+        report = event_fuse.correlate(event_fuse.auth_log_events(line))
+        self.assertEqual([(i["kind"], i["user"]) for i in report["incidents"]], [("sudo-not-allowed", "bob")])
 
 
 if __name__ == "__main__":
