@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mistyping a password now and then, each time followed by a successful login, is no longer reported as a guessed password.
 - Can be installed with pipx or pip, which adds a `event-fuse` command.
 - `--csv` exports findings for spreadsheets.
 - `--markdown` prints a table of findings.

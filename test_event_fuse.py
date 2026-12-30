@@ -225,5 +225,22 @@ class CsvTestsFormulas(unittest.TestCase):
         self.assertEqual(event_fuse.safe_cell(None), "")
 
 
+class TyposOverTime(unittest.TestCase):
+    def events(self, *steps):
+        return [{"type": kind, "source": "10.0.0.5", "user": user} for kind, user in steps]
+
+    def kinds(self, events):
+        return [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+
+    def test_one_typo_before_each_login_is_not_a_guessed_password(self):
+        events = self.events(*[("login_failed", "ann"), ("login_success", "ann")] * 3)
+        self.assertNotIn("success-after-failures", self.kinds(events))
+
+    def test_failures_on_other_accounts_still_count(self):
+        events = self.events(("login_failed", "a"), ("login_failed", "b"), ("login_success", "me"),
+                             ("login_failed", "c"), ("login_success", "d"))
+        self.assertIn("success-after-failures", self.kinds(events))
+
+
 if __name__ == "__main__":
     unittest.main()
