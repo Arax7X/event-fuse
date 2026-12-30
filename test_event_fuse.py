@@ -250,5 +250,39 @@ class EpochAsText(unittest.TestCase):
         self.assertIn("success-after-failures", [i["kind"] for i in event_fuse.correlate(events)["incidents"]])
 
 
+class AuthLog(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "auth.log"
+            path.write_text(text, encoding="utf-8")
+            return event_fuse.read_events(path)
+
+    def test_ssh_and_sudo_lines(self):
+        events = self.read(
+            "Jan  5 10:00:00 web CRON[1]: pam_unix(cron:session): session opened\n"
+            "Jan  5 10:00:01 web sshd[9]: Failed password for invalid user x from 6.6.6.6 port 1 "
+            "from 203.0.113.9 port 5000 ssh2\n"
+            "Jan  5 10:00:02 web sshd[9]: message repeated 2 times: [ Failed password for root "
+            "from 203.0.113.9 port 5001 ssh2]\n"
+            "2026-01-05T10:00:03+01:00 web sshd-session[9]: Accepted publickey for root from "
+            "203.0.113.9 port 5002 ssh2: ED25519 SHA256:abc\n"
+            "Jan  5 10:00:04 web sudo:    root : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/ls\n"
+            "Jan  5 10:00:05 web sudo:    bob : 3 incorrect password attempts ; TTY=pts/1 ; "
+            "COMMAND=/bin/su\n"
+            "Jan  5 10:00:06 web sudo:    eve : user NOT in sudoers ; TTY=pts/2 ; COMMAND=/bin/su\n")
+        self.assertEqual([e["type"] for e in events],
+                         ["ssh_failed"] * 3 + ["ssh_accepted", "sudo"] + ["auth_failed"] * 3)
+        self.assertEqual((events[0]["source"], events[0]["user"]),
+                         ("203.0.113.9", "x from 6.6.6.6 port 1"))
+        self.assertIsNotNone(event_fuse.event_time(events[0]))
+        kinds = [i["kind"] for i in event_fuse.correlate(events)["incidents"]]
+        self.assertIn("repeated-auth-source", kinds)
+
+    def test_bad_json_is_still_an_error(self):
+        for text in ('{"type": "x"}\nJan  5 10:00:00 h sshd: x\n', "not json\n"):
+            with self.assertRaises(ValueError):
+                self.read(text)
+
+
 if __name__ == "__main__":
     unittest.main()

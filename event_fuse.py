@@ -11,8 +11,61 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
 
+# "Jan  5 10:00:00 host program[12]: message", or the same with an ISO 8601 time.
+SYSLOG = re.compile(r"(?P<time>[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d|\d{4}-\d\d-\d\dT\S+) \S+ "
+                    r"(?P<program>[^\s:\[]+)(?:\[\d+\])?: +(?P<message>.*)")
+# The user name is typed by the visitor, so the address is taken from the end of the line.
+SSH_LOGIN = re.compile(r"(?P<result>Failed|Accepted) (?:password|publickey|keyboard-interactive/pam) for "
+                       r"(?:invalid user )?(?P<user>.*) from (?P<source>\S+) port \d+(?: ssh2.*)?")
+
+
+def syslog_time(text: str) -> str:
+    if text[0].isdigit():
+        return text
+    # The old format has no year: the latest one that does not put the line in the future.
+    now = datetime.now()
+    for year in range(now.year, now.year - 9, -1):
+        try:
+            moment = datetime.strptime(f"{year} {text}", "%Y %b %d %H:%M:%S")
+        except ValueError:
+            continue
+        if (moment - now).days < 2:
+            return moment.isoformat()
+    return text
+
+
+def auth_log_events(line: str) -> List[dict]:
+    """SSH logins and sudo use in one line of auth.log or secure; other lines give nothing."""
+    found = SYSLOG.match(line)
+    if not found:
+        return []
+    program, message = found["program"], found["message"].rstrip()
+    repeated = re.fullmatch(r"message repeated (\d+) times: \[ *(.*?) *\]", message)
+    count, message = (min(int(repeated[1]), 1000), repeated[2]) if repeated else (1, message)
+    event = {"timestamp": syslog_time(found["time"])}
+    if program in ("sshd", "sshd-session"):
+        login = SSH_LOGIN.fullmatch(message)
+        if not login:
+            return []
+        event.update(type="ssh_failed" if login["result"] == "Failed" else "ssh_accepted",
+                     user=login["user"], source=login["source"])
+    elif program == "sudo":
+        used = re.match(r"(?P<user>\S+) : (?P<rest>.*COMMAND=.*)", message)
+        if not used:
+            return []
+        wrong = re.match(r"(\d+) incorrect password attempt", used["rest"])
+        # A refused command was not run, so it is not privilege use.
+        if not wrong and not used["rest"].startswith(("TTY=", "PWD=")):
+            return []
+        event.update(type="auth_failed" if wrong else "sudo", user=used["user"])
+        count *= min(int(wrong[1]), 1000) if wrong else 1
+    else:
+        return []
+    return [dict(event) for _ in range(count)]
+
+
 def read_events(path: Path) -> List[dict]:
-    """One event per line, or a whole file holding one JSON array."""
+    """One JSON event per line, a JSON array, or an SSH and sudo log in syslog form."""
     events = []
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     if text.lstrip().startswith("["):
@@ -23,7 +76,11 @@ def read_events(path: Path) -> List[dict]:
         if not isinstance(events, list) or not all(isinstance(event, dict) for event in events):
             raise ValueError(f"{path}: every event must be a JSON object")
         return events
-    for line_number, line in enumerate(text.split("\n"), 1):
+    lines = text.split("\n")
+    first = next((line.lstrip() for line in lines if line.strip()), "")
+    if not first.startswith("{") and any(SYSLOG.match(line) for line in lines):
+        return [event for line in lines for event in auth_log_events(line.rstrip("\r"))]
+    for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:

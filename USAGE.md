@@ -39,6 +39,16 @@ python3 -m py_compile event_fuse.py
 
 Also reports password spraying and a successful login after repeated failures. The second needs events in time order.
 
+## SSH and sudo logs
+
+```sh
+event-fuse /var/log/auth.log
+```
+
+`auth.log` and `secure` files are read as they are: SSH logins that failed or worked, sudo use and
+wrong sudo passwords. Other lines are skipped. The old syslog time has no year or time zone, so
+the latest possible year and UTC are assumed; that matters only when mixing it with other files.
+
 ## In pipelines
 
 ```sh
