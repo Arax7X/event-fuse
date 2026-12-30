@@ -331,5 +331,21 @@ class RefusedSudoTests(unittest.TestCase):
         self.assertEqual([(i["kind"], i["user"]) for i in report["incidents"]], [("sudo-not-allowed", "bob")])
 
 
+class KeyOnlyTests(unittest.TestCase):
+    def test_attempts_without_a_password_line_are_counted_once(self):
+        lines = []
+        for n in range(3):
+            lines.append(f"Dec 30 10:00:0{n} web sshd[1{n}]: Invalid user a{n} from 203.0.113.9 port 4000")
+            lines.append(f"Dec 30 10:00:0{n} web sshd[1{n}]: Connection closed by invalid user a{n} "
+                         "203.0.113.9 port 4000 [preauth]")
+        lines.append("Dec 30 10:00:04 web sshd[20]: Connection closed by authenticating user root "
+                     "203.0.113.9 port 4001 [preauth]")
+        lines.append("Dec 30 10:00:05 web sshd[21]: Invalid user bo from 203.0.113.9 port 4002")
+        lines.append("Dec 30 10:00:06 web sshd[21]: Failed password for invalid user bo from 203.0.113.9 port 4002 ssh2")
+        events = event_fuse.auth_log(lines)
+        self.assertEqual([e["user"] for e in events], ["a0", "a1", "a2", "root", "bo"])
+        self.assertEqual({e["type"] for e in events}, {"ssh_failed"})
+
+
 if __name__ == "__main__":
     unittest.main()

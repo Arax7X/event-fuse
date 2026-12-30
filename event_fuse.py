@@ -36,6 +36,36 @@ def syslog_time(text: str) -> str:
     return text
 
 
+# With password logins switched off, a refused attempt logs only one of these.
+SSH_UNKNOWN_USER = re.compile(r"Invalid user (?P<user>.*) from (?P<source>\S+) port \d+")
+SSH_GAVE_UP = re.compile(r"(?:Connection (?:closed|reset) by|Disconnected from) authenticating user "
+                         r"(?P<user>.*) (?P<source>[0-9a-fA-F:.]+) port \d+ \[preauth\]")
+
+
+def auth_log(lines: List[str]) -> List[dict]:
+    """The events of a whole log. An attempt that writes several lines counts once."""
+    def connection(found):
+        return re.search(r"\[(\d+)\]: ", found.string[:found.start("message")])
+
+    parsed = [found for found in map(SYSLOG.match, lines) if found and found["program"] in ("sshd", "sshd-session")]
+    # A connection with a "Failed ..." or "Accepted ..." line is counted by that line.
+    counted = {connection(f)[1] for f in parsed if connection(f) and SSH_LOGIN.fullmatch(f["message"].rstrip())}
+    events = []
+    for line in lines:
+        events.extend(auth_log_events(line))
+        found = SYSLOG.match(line)
+        if not found or found["program"] not in ("sshd", "sshd-session"):
+            continue
+        message = found["message"].rstrip()
+        attempt = SSH_UNKNOWN_USER.fullmatch(message) or SSH_GAVE_UP.fullmatch(message)
+        number = connection(found)
+        if attempt and number and number[1] not in counted:
+            counted.add(number[1])
+            events.append({"timestamp": syslog_time(found["time"]), "type": "ssh_failed",
+                           "user": attempt["user"], "source": attempt["source"]})
+    return events
+
+
 def auth_log_events(line: str) -> List[dict]:
     """SSH logins and sudo use in one line of auth.log or secure; other lines give nothing."""
     found = SYSLOG.match(line)
@@ -89,7 +119,7 @@ def read_events(path: Path) -> List[dict]:
     lines = text.split("\n")
     first = next((line.lstrip() for line in lines if line.strip()), "")
     if not first.startswith("{") and any(SYSLOG.match(line) for line in lines):
-        return [event for line in lines for event in auth_log_events(line.rstrip("\r"))]
+        return auth_log([line.rstrip("\r") for line in lines])
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue

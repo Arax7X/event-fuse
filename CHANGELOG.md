@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Attempts on a server with password logins switched off are counted, so a key-only server under attack is no longer reported as quiet.
 - An account that tries sudo without being allowed to is reported.
 - Rotated logs such as `auth.log.2.gz` are read without unpacking them.
 - Times such as `2026-12-30T10:00:00+0100`, from `journalctl -o short-iso`, work on Python 3.9 and 3.10.
