@@ -4,7 +4,9 @@ import ipaddress
 import json
 import re
 import csv
+import gzip
 import sys
+import zlib
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -67,7 +69,13 @@ def auth_log_events(line: str) -> List[dict]:
 def read_events(path: Path) -> List[dict]:
     """One JSON event per line, a JSON array, or an SSH and sudo log in syslog form."""
     events = []
-    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    data = path.read_bytes()
+    if data.startswith(b"\x1f\x8b"):
+        try:
+            data = gzip.decompress(data)
+        except (EOFError, zlib.error) as error:
+            raise ValueError(f"{path}: damaged gzip file: {error}") from None
+    text = data.decode("utf-8-sig", errors="replace")
     if text.lstrip().startswith("["):
         try:
             events = json.loads(text)

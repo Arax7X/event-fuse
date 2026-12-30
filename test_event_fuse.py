@@ -311,5 +311,17 @@ class ZoneWithoutColonTests(unittest.TestCase):
                          event_fuse.event_time({"timestamp": "2026-12-30T09:00:00Z"}))
 
 
+class GzipTests(unittest.TestCase):
+    def test_a_rotated_log_is_read_without_unpacking(self):
+        import gzip
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "auth.log.2.gz"
+            log.write_bytes(gzip.compress(b"{\"type\": \"ssh_failed\"}\n"))
+            self.assertEqual(event_fuse.read_events(log), [{"type": "ssh_failed"}])
+            log.write_bytes(gzip.compress(b"{}\n")[:-4])
+            with self.assertRaises(ValueError):
+                event_fuse.read_events(log)
+
+
 if __name__ == "__main__":
     unittest.main()
