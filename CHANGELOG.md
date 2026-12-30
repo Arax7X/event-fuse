@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Times such as `2026-12-30T10:00:00+0100`, from `journalctl -o short-iso`, work on Python 3.9 and 3.10.
 - `--window MINUTES` counts only what one source does within that time, so a few failures spread over weeks are not reported as an attack.
 - SSH and sudo logs such as `/var/log/auth.log` or `/var/log/secure` can be read directly.
 - A time written as text holding the seconds since 1970 is understood, so such events are put in order.

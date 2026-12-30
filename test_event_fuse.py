@@ -305,5 +305,11 @@ class Window(unittest.TestCase):
             event_fuse.correlate([{"type": "ssh_failed"}], window=600)
 
 
+class ZoneWithoutColonTests(unittest.TestCase):
+    def test_journalctl_short_iso_times_are_read(self):
+        self.assertEqual(event_fuse.event_time({"timestamp": "2026-12-30T10:00:00+0100"}),
+                         event_fuse.event_time({"timestamp": "2026-12-30T09:00:00Z"}))
+
+
 if __name__ == "__main__":
     unittest.main()

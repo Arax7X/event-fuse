@@ -124,7 +124,7 @@ def event_time(event: dict) -> Optional[float]:
         # Many tools write milliseconds; no log is from the year 5000 in seconds.
         return value / 1000 if value > 1e11 else float(value)
     try:
-        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        moment = datetime.fromisoformat(re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", str(value).replace("Z", "+00:00")))
     except ValueError:
         return None
     # A time without a zone is read as UTC.
