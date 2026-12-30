@@ -242,5 +242,13 @@ class TyposOverTime(unittest.TestCase):
         self.assertIn("success-after-failures", self.kinds(events))
 
 
+class EpochAsText(unittest.TestCase):
+    def test_seconds_written_as_text_are_sorted(self):
+        events = [{"type": "auth_success", "source": "x", "timestamp": "1700000100"}]
+        events += [{"type": "auth_failed", "source": "x", "timestamp": str(1700000000 + n)} for n in range(3)]
+        events += [{"type": "dns_query", "source": "y", "timestamp": "1700000050123"}]
+        self.assertIn("success-after-failures", [i["kind"] for i in event_fuse.correlate(events)["incidents"]])
+
+
 if __name__ == "__main__":
     unittest.main()

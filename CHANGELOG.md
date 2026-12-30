@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A time written as text holding the seconds since 1970 is understood, so such events are put in order.
 - Mistyping a password now and then, each time followed by a successful login, is no longer reported as a guessed password.
 - Can be installed with pipx or pip, which adds a `event-fuse` command.
 - `--csv` exports findings for spreadsheets.

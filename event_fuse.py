@@ -60,6 +60,9 @@ def normalize(events: Iterable[dict]) -> List[dict]:
 
 def event_time(event: dict) -> Optional[float]:
     value = event.get("timestamp", event.get("time", event.get("@timestamp")))
+    if isinstance(value, str) and re.fullmatch(r"\d{9,}(\.\d+)?", value.strip()):
+        # Some tools write the seconds since 1970 as text.
+        value = float(value)
     if isinstance(value, (int, float)):
         # Many tools write milliseconds; no log is from the year 5000 in seconds.
         return value / 1000 if value > 1e11 else float(value)
