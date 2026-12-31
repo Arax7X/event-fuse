@@ -120,6 +120,9 @@ def read_events(path: Path) -> List[dict]:
     first = next((line.lstrip() for line in lines if line.strip()), "")
     if not first.startswith("{") and any(SYSLOG.match(line) for line in lines):
         return auth_log([line.rstrip("\r") for line in lines])
+    if first and not first.startswith("{"):
+        raise ValueError(f"{path}: not an SSH or sudo log and not JSON. Give a login log such as "
+                         "/var/log/auth.log, or one JSON event per line.")
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue

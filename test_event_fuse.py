@@ -347,5 +347,14 @@ class KeyOnlyTests(unittest.TestCase):
         self.assertEqual({e["type"] for e in events}, {"ssh_failed"})
 
 
+class WrongKindOfFileTests(unittest.TestCase):
+    def test_the_error_says_what_to_give_instead(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "access.log"
+            log.write_text("203.0.113.9 - - [30/Dec/2026:10:00:00 +0100] \"GET / HTTP/1.1\" 200 1\n")
+            with self.assertRaisesRegex(ValueError, "not an SSH or sudo log and not JSON"):
+                event_fuse.read_events(log)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A file that is neither a login log nor JSON now gets a message saying what to give instead.
 - Attempts on a server with password logins switched off are counted, so a key-only server under attack is no longer reported as quiet.
 - An account that tries sudo without being allowed to is reported.
 - Rotated logs such as `auth.log.2.gz` are read without unpacking them.
