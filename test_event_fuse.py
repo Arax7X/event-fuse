@@ -365,5 +365,16 @@ class OfferedKeyTests(unittest.TestCase):
         self.assertEqual([e["type"] for e in events], ["ssh_failed"] * 3)
 
 
+class DirectRoot(unittest.TestCase):
+    def kinds(self, user, kind="ssh_accepted"):
+        report = event_fuse.correlate([{"type": kind, "user": user, "source": "10.0.0.9"}])
+        return [incident["kind"] for incident in report["incidents"]]
+
+    def test_only_a_successful_root_login_counts(self):
+        self.assertIn("root-login", self.kinds("root"))
+        self.assertNotIn("root-login", self.kinds("alice"))
+        self.assertNotIn("root-login", self.kinds("root", "ssh_failed"))
+
+
 if __name__ == "__main__":
     unittest.main()

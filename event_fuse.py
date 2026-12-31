@@ -285,6 +285,18 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
                 "recommendation": "Review the source in the context of authorized DNS and network activity.",
             })
 
+    for source, source_events in by_source.items():
+        logins = sum(event["type"] in {"ssh_accepted", "auth_success", "login_success"}
+                     and str(event.get("user")) == "root" for event in source_events)
+        if logins:
+            incidents.append({
+                "kind": "root-login",
+                "severity": "medium",
+                "source": source,
+                "logins": logins,
+                "recommendation": "Log in with a named account and use sudo; turn direct root login off.",
+            })
+
     for user, user_events in by_user.items():
         refused = sum(event["type"] == "sudo_refused" for event in user_events)
         if refused:
