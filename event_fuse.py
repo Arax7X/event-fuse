@@ -50,11 +50,19 @@ def auth_log(lines: List[str]) -> List[dict]:
     parsed = [found for found in map(SYSLOG.match, lines) if found and found["program"] in ("sshd", "sshd-session")]
     # A connection with a "Failed ..." or "Accepted ..." line is counted by that line.
     counted = {connection(f)[1] for f in parsed if connection(f) and SSH_LOGIN.fullmatch(f["message"].rstrip())}
+    # With verbose logging an SSH agent writes "Failed publickey" for each key it offers
+    # before the right one. A connection that then logs in with a key was not guessing.
+    key_logins = {connection(f)[1] for f in parsed
+                  if connection(f) and f["message"].startswith("Accepted publickey ")}
     events = []
     for line in lines:
-        events.extend(auth_log_events(line))
         found = SYSLOG.match(line)
-        if not found or found["program"] not in ("sshd", "sshd-session"):
+        ssh = bool(found) and found["program"] in ("sshd", "sshd-session")
+        if (ssh and found["message"].startswith("Failed publickey ")
+                and connection(found) and connection(found)[1] in key_logins):
+            continue
+        events.extend(auth_log_events(line))
+        if not ssh:
             continue
         message = found["message"].rstrip()
         attempt = SSH_UNKNOWN_USER.fullmatch(message) or SSH_GAVE_UP.fullmatch(message)

@@ -356,5 +356,14 @@ class WrongKindOfFileTests(unittest.TestCase):
                 event_fuse.read_events(log)
 
 
+class OfferedKeyTests(unittest.TestCase):
+    def test_keys_tried_before_the_right_one_are_not_failures(self):
+        line = "Dec 30 10:00:00 web sshd[{}]: {} publickey for alice from 203.0.113.9 port 4000 ssh2"
+        events = event_fuse.auth_log([line.format(7, "Failed")] * 3 + [line.format(7, "Accepted")])
+        self.assertEqual([e["type"] for e in events], ["ssh_accepted"])
+        events = event_fuse.auth_log([line.format(8, "Failed")] * 3)
+        self.assertEqual([e["type"] for e in events], ["ssh_failed"] * 3)
+
+
 if __name__ == "__main__":
     unittest.main()
