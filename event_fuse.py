@@ -176,7 +176,7 @@ def read_events(path: Path) -> List[dict]:
 
 # The event types that any finding is built from.
 KNOWN_TYPES = {"ssh_failed", "auth_failed", "login_failed", "ssh_accepted", "auth_success", "login_success",
-               "sudo", "privilege_change", "sudo_refused", "admin_granted", "account_created", "log_cleared", "dns_query", "network_connection",
+               "sudo", "privilege_change", "sudo_refused", "admin_granted", "account_created", "account_locked", "log_cleared", "dns_query", "network_connection",
                "socket_connection"}
 
 
@@ -202,6 +202,9 @@ def from_windows(item: dict) -> dict:
         return item
     if number == "4720" and "type" not in item:
         item.update(type="account_created", user=item.get("TargetUserName"))
+        return item
+    if number == "4740" and "type" not in item:
+        item.update(type="account_locked", user=item.get("TargetUserName"))
         return item
     if number == "1102" and "type" not in item:
         item.update(type="log_cleared", user=item.get("SubjectUserName"))
@@ -372,6 +375,13 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
         })
 
     for user, user_events in by_user.items():
+        if any(event["type"] == "account_locked" for event in user_events):
+            incidents.append({
+                "kind": "account-locked-out",
+                "severity": "medium",
+                "user": user,
+                "recommendation": "Find where the wrong passwords come from before unlocking the account.",
+            })
         if any(event["type"] == "account_created" for event in user_events):
             incidents.append({
                 "kind": "account-created",

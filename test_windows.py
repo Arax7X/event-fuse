@@ -24,6 +24,9 @@ class WindowsTest(unittest.TestCase):
     def test_new_account(self):
         self.assertEqual(kinds({"EventID": 4720, "TargetUserName": "eve"}), ["account-created"])
 
+    def test_locked_account(self):
+        self.assertEqual(kinds({"EventID": 4740, "TargetUserName": "ann"}), ["account-locked-out"])
+
     def test_service_logons_are_left_out(self):
         self.assertEqual(kinds(logon(4624, LogonType=5)), [])
 
