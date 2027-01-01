@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New Windows accounts are reported.
 - Usage covers Windows security events.
 - New local administrators and a cleared security log are reported.
 - Windows sign-in events 4624 and 4625 are understood.
