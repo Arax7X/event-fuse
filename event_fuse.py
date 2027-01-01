@@ -115,7 +115,9 @@ def read_events(path: Path) -> List[dict]:
             data = gzip.decompress(data)
         except (EOFError, zlib.error) as error:
             raise ValueError(f"{path}: damaged gzip file: {error}") from None
-    text = data.decode("utf-8-sig", errors="replace")
+    # Windows PowerShell writes UTF-16 when output is sent to a file.
+    encoding = "utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    text = data.decode(encoding, errors="replace")
     if text.lstrip().startswith("["):
         try:
             events = json.loads(text)

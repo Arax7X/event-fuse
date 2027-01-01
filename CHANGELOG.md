@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reads UTF-16 files, which Windows PowerShell writes.
 - A successful login straight to root is reported.
 - With verbose SSH logging, keys offered before the right one are no longer counted as failed logins.
 - A file that is neither a login log nor JSON now gets a message saying what to give instead.
