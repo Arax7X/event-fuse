@@ -49,6 +49,13 @@ event-fuse /var/log/auth.log
 wrong sudo passwords. Other lines are skipped. The old syslog time has no year or time zone, so
 the latest possible year and UTC are assumed; that matters only when mixing it with other files.
 
+The output of `journalctl -o json` is read the same way:
+
+```sh
+journalctl -u ssh -u sshd -o json > journal.jsonl
+event-fuse journal.jsonl
+```
+
 ## Time window
 
 `--window 10` reports a source only when its failures, tried accounts or network events happen

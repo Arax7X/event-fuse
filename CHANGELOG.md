@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reads SSH and sudo entries from `journalctl -o json`.
 - Reads UTF-16 files, which Windows PowerShell writes.
 - A successful login straight to root is reported.
 - With verbose SSH logging, keys offered before the right one are no longer counted as failed logins.

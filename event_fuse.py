@@ -74,6 +74,26 @@ def auth_log(lines: List[str]) -> List[dict]:
     return events
 
 
+def journal_line(entry: dict) -> str:
+    """One entry of "journalctl -o json" as the syslog line it stands for."""
+    def text(key):
+        value = entry.get(key)
+        # journalctl writes text that is not UTF-8 as a list of byte values.
+        if isinstance(value, list) and all(isinstance(byte, int) and 0 <= byte < 256 for byte in value):
+            value = bytes(value).decode("utf-8", errors="replace")
+        # One entry stays one line, whatever a visitor typed as a name.
+        return value.replace("\r", " ").replace("\n", " ") if isinstance(value, str) else ""
+
+    try:
+        moment = datetime.fromtimestamp(int(text("__REALTIME_TIMESTAMP")) / 1_000_000, timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return ""
+    program = text("SYSLOG_IDENTIFIER") or text("_COMM")
+    pid = text("_PID")
+    tag = f"{program}[{pid}]" if pid.isdigit() else program
+    return f"{moment.isoformat()} {text('_HOSTNAME') or 'host'} {tag}: {text('MESSAGE')}"
+
+
 def auth_log_events(line: str) -> List[dict]:
     """SSH logins and sudo use in one line of auth.log or secure; other lines give nothing."""
     found = SYSLOG.match(line)
@@ -143,6 +163,8 @@ def read_events(path: Path) -> List[dict]:
         if not isinstance(event, dict):
             raise ValueError(f"{path}:{line_number}: event must be a JSON object")
         events.append(event)
+    if events and all("__REALTIME_TIMESTAMP" in event for event in events):
+        return auth_log([journal_line(event) for event in events])
     return events
 
 
