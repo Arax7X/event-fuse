@@ -26,6 +26,10 @@ python3 event_fuse.py ssh.jsonl sudo.jsonl dns.jsonl --json
 
 A file holding one JSON array of events works too.
 
+## Windows security events
+
+Events exported with `EventID`, `TargetUserName` and `IpAddress` are understood: 4624 and 4625 (sign-ins), 4732 (added to Administrators) and 1102 (security log cleared).
+
 The source may also be given as `src_ip`, `source_ip` or a nested `source.ip`, and the user as `username` or a nested `user.name`.
 
 ## Development
