@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Locked-out Windows accounts are reported.
 - New Windows accounts are reported.
 - Usage covers Windows security events.
 - New local administrators and a cleared security log are reported.
