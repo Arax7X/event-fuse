@@ -197,7 +197,10 @@ def from_windows(item: dict) -> dict:
     """A Windows security event exported with EventID, TargetUserName and IpAddress."""
     number = str(item.get("EventID", item.get("event_id", "")))
     # S-1-5-32-544 is the local Administrators group, whatever language Windows uses.
-    if number == "4732" and str(item.get("TargetSid")) == "S-1-5-32-544" and "type" not in item:
+    # 512 and 519 are the Domain Admins and Enterprise Admins groups.
+    domain_admins = number in {"4728", "4756"} and str(item.get("TargetSid")).endswith(("-512", "-519"))
+    local_admins = number == "4732" and str(item.get("TargetSid")) == "S-1-5-32-544"
+    if (domain_admins or local_admins) and "type" not in item:
         item.update(type="admin_granted", user=item.get("MemberName") or item.get("MemberSid"))
         return item
     if number == "4720" and "type" not in item:

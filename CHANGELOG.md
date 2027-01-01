@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New Domain and Enterprise Admins are reported.
 - Locked-out Windows accounts are reported.
 - New Windows accounts are reported.
 - Usage covers Windows security events.
