@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guesses at the root password are no longer linked to root's own `sudo` use.
 - A warning says so when no event has a type the tool knows, instead of a clean score on its own.
 - Reads SSH and sudo entries from `journalctl -o json`.
 - Reads UTF-16 files, which Windows PowerShell writes.

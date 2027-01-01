@@ -342,7 +342,8 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
             event["type"] in {"auth_failed", "ssh_failed", "login_failed"}
             for event in user_events
         )
-        if sudo_events and failures:
+        # Every server on the internet gets guesses at root, and root has no privilege to gain.
+        if sudo_events and failures and user != "root":
             incidents.append({
                 "kind": "privilege-and-auth-correlation",
                 # One mistyped password before using sudo is everyday work.
