@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New local administrators and a cleared security log are reported.
 - Windows sign-in events 4624 and 4625 are understood.
 - Accounts added to sudo or wheel are reported.
 - Guesses at the root password are no longer linked to root's own `sudo` use.

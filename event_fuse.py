@@ -176,7 +176,7 @@ def read_events(path: Path) -> List[dict]:
 
 # The event types that any finding is built from.
 KNOWN_TYPES = {"ssh_failed", "auth_failed", "login_failed", "ssh_accepted", "auth_success", "login_success",
-               "sudo", "privilege_change", "sudo_refused", "dns_query", "network_connection",
+               "sudo", "privilege_change", "sudo_refused", "admin_granted", "log_cleared", "dns_query", "network_connection",
                "socket_connection"}
 
 
@@ -196,6 +196,13 @@ WINDOWS_TYPES = {"4624": "auth_success", "4625": "auth_failed"}
 def from_windows(item: dict) -> dict:
     """A Windows security event exported with EventID, TargetUserName and IpAddress."""
     number = str(item.get("EventID", item.get("event_id", "")))
+    # S-1-5-32-544 is the local Administrators group, whatever language Windows uses.
+    if number == "4732" and str(item.get("TargetSid")) == "S-1-5-32-544" and "type" not in item:
+        item.update(type="admin_granted", user=item.get("MemberName") or item.get("MemberSid"))
+        return item
+    if number == "1102" and "type" not in item:
+        item.update(type="log_cleared", user=item.get("SubjectUserName"))
+        return item
     if "type" in item or number not in WINDOWS_TYPES:
         return item
     # Services and the machine itself log in all the time; only people over the network count.
@@ -351,6 +358,15 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
                 "logins": logins,
                 "recommendation": "Log in with a named account and use sudo; turn direct root login off.",
             })
+
+    cleared = sum(event["type"] == "log_cleared" for event in events)
+    if cleared:
+        incidents.append({
+            "kind": "security-log-cleared",
+            "severity": "high",
+            "cleared": cleared,
+            "recommendation": "Find out who cleared the log; attackers do this to hide their steps.",
+        })
 
     for user, user_events in by_user.items():
         if any(event["type"] == "admin_granted" for event in user_events):

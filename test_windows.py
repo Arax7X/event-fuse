@@ -16,6 +16,11 @@ class WindowsTest(unittest.TestCase):
         events = [logon(4625)] * 4 + [logon(4624, LogonType=10)]
         self.assertIn("success-after-failures", kinds(*events))
 
+    def test_admin_group_and_cleared_log(self):
+        added = {"EventID": 4732, "TargetSid": "S-1-5-32-544", "MemberSid": "S-1-5-21-1"}
+        self.assertEqual(kinds(added), ["admin-rights-granted"])
+        self.assertEqual(kinds({"EventID": 1102, "SubjectUserName": "ann"}), ["security-log-cleared"])
+
     def test_service_logons_are_left_out(self):
         self.assertEqual(kinds(logon(4624, LogonType=5)), [])
 
