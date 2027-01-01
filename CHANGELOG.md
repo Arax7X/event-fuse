@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Windows sign-in events 4624 and 4625 are understood.
 - Accounts added to sudo or wheel are reported.
 - Guesses at the root password are no longer linked to root's own `sudo` use.
 - A warning says so when no event has a type the tool knows, instead of a clean score on its own.

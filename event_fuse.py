@@ -190,10 +190,29 @@ def named(event: dict, field: str, inner: tuple, others: tuple):
     return None
 
 
+WINDOWS_TYPES = {"4624": "auth_success", "4625": "auth_failed"}
+
+
+def from_windows(item: dict) -> dict:
+    """A Windows security event exported with EventID, TargetUserName and IpAddress."""
+    number = str(item.get("EventID", item.get("event_id", "")))
+    if "type" in item or number not in WINDOWS_TYPES:
+        return item
+    # Services and the machine itself log in all the time; only people over the network count.
+    if number == "4624" and str(item.get("LogonType", "")) not in {"3", "10"}:
+        return item
+    item.update(type=WINDOWS_TYPES[number], user=item.get("TargetUserName") or item.get("user"))
+    address = item.get("IpAddress")
+    if address and address != "-":
+        item["source"] = address
+    item.setdefault("timestamp", item.get("TimeCreated"))
+    return item
+
+
 def normalize(events: Iterable[dict]) -> List[dict]:
     normalized = []
     for event in events:
-        item = dict(event)
+        item = from_windows(dict(event))
         item["type"] = str(item.get("type") or "unknown").lower()
         item["severity"] = str(item.get("severity") or "info").lower()
         item["source"] = named(item, "source", ("ip", "address"), ("src_ip", "source_ip", "source.ip"))
