@@ -168,6 +168,12 @@ def read_events(path: Path) -> List[dict]:
     return events
 
 
+# The event types that any finding is built from.
+KNOWN_TYPES = {"ssh_failed", "auth_failed", "login_failed", "ssh_accepted", "auth_success", "login_success",
+               "sudo", "privilege_change", "sudo_refused", "dns_query", "network_connection",
+               "socket_connection"}
+
+
 def named(event: dict, field: str, inner: tuple, others: tuple):
     """The source or user, also as nested objects and under other common names."""
     for value in [event.get(field), *map(event.get, others)]:
@@ -437,6 +443,9 @@ def main(argv=None) -> int:
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
+    if report["events"] and not KNOWN_TYPES & set(report["type_counts"]):
+        print("warning: no event has a type this tool knows, so the score says nothing. "
+              "Events need a \"type\" such as ssh_failed, sudo or dns_query.", file=sys.stderr)
     report["incidents"] = [i for i in report["incidents"] if not trusted(i.get("source"), args.allow)]
     report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3, "info": 0}[i["severity"]]
                                        for i in report["incidents"]))
