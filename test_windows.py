@@ -21,6 +21,9 @@ class WindowsTest(unittest.TestCase):
         self.assertEqual(kinds(added), ["admin-rights-granted"])
         self.assertEqual(kinds({"EventID": 1102, "SubjectUserName": "ann"}), ["security-log-cleared"])
 
+    def test_new_account(self):
+        self.assertEqual(kinds({"EventID": 4720, "TargetUserName": "eve"}), ["account-created"])
+
     def test_service_logons_are_left_out(self):
         self.assertEqual(kinds(logon(4624, LogonType=5)), [])
 
