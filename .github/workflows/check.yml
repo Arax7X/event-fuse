@@ -19,6 +19,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python3 -m unittest test_event_fuse.py
+      - run: python3 -m unittest discover
       - run: python3 -m py_compile event_fuse.py
       - run: pip install . && event-fuse --help
