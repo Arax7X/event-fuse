@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cutting the output short, as with `| head`, no longer ends in an error.
 - New Domain and Enterprise Admins are reported.
 - Locked-out Windows accounts are reported.
 - New Windows accounts are reported.
