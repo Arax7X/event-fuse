@@ -122,6 +122,12 @@ def auth_log_events(line: str) -> List[dict]:
             return []
         event.update(type="auth_failed" if wrong else "sudo", user=used["user"])
         count *= min(int(wrong[1]), 1000) if wrong else 1
+    elif program == "useradd" and message.startswith("new user:"):
+        new = re.match(r"new user: name=(?P<name>[^,]+), UID=(?P<uid>\d+),", message)
+        # Installing a package makes service accounts below 1000; number 0 is a second root.
+        if not new or 0 < int(new["uid"]) < 1000:
+            return []
+        event.update(type="account_created", user=new["name"])
     elif program in ("useradd", "usermod", "gpasswd"):
         added = re.match(r"(?:add \x27(?P<one>[^\x27]+)\x27 to group \x27(?:sudo|wheel)\x27"
                          r"|user (?P<two>\S+) added by \S+ to group (?:sudo|wheel))$", message)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New accounts in SSH and sudo logs are reported. Service accounts that packages make are left out.
 - Times with seven or other numbers of decimals, as Windows writes, are now read on Python 3.9 and 3.10.
 - Names in the Markdown table can no longer add pictures, links or HTML to it.
 - `--window` no longer takes minutes when one source has very many events.
