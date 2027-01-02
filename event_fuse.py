@@ -240,6 +240,14 @@ def from_windows(item: dict) -> dict:
     if number == "1102" and "type" not in item:
         item.update(type="log_cleared", user=item.get("SubjectUserName"))
         return item
+    # A domain controller logs a wrong password as a failed Kerberos pre-authentication (0x18).
+    if number == "4771" and "type" not in item and str(item.get("Status", "")).lower() == "0x18":
+        item.update(type="auth_failed", user=item.get("TargetUserName"))
+        address = str(item.get("IpAddress", "")).removeprefix("::ffff:")
+        if address and address != "-":
+            item["source"] = address
+        item.setdefault("timestamp", item.get("TimeCreated"))
+        return item
     if "type" in item or number not in WINDOWS_TYPES:
         return item
     # Services and the machine itself log in all the time; only people over the network count.

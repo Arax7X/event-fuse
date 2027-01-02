@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Wrong passwords that a domain controller logs as event 4771 count as failed sign-ins, so spraying through Kerberos is seen.
 - New accounts in SSH and sudo logs are reported. Service accounts that packages make are left out.
 - Times with seven or other numbers of decimals, as Windows writes, are now read on Python 3.9 and 3.10.
 - Names in the Markdown table can no longer add pictures, links or HTML to it.
