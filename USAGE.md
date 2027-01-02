@@ -28,7 +28,7 @@ A file holding one JSON array of events works too.
 
 ## Windows security events
 
-Events exported with `EventID`, `TargetUserName` and `IpAddress` are understood: 4624 and 4625 (sign-ins), 4732 (added to Administrators) and 1102 (security log cleared).
+Events exported with `EventID`, `TargetUserName` and `IpAddress` are understood: 4624 and 4625 (sign-ins), 4732 (added to Administrators) and 1102 (security log cleared). Winlogbeat records and `evtx_dump -o jsonl` output can be given as they are.
 
 The source may also be given as `src_ip`, `source_ip` or a nested `source.ip`, and the user as `username` or a nested `user.name`.
 

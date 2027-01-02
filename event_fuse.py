@@ -194,6 +194,25 @@ def named(event: dict, field: str, inner: tuple, others: tuple):
 WINDOWS_TYPES = {"4624": "auth_success", "4625": "auth_failed"}
 
 
+def flat_windows(item: dict) -> dict:
+    """The event data of a Winlogbeat or evtx_dump record, moved to the top level."""
+    winlog, event = item.get("winlog"), item.get("Event")
+    if isinstance(winlog, dict) and "event_id" in winlog:
+        number, data, when = winlog["event_id"], winlog.get("event_data"), item.get("@timestamp")
+    elif isinstance(event, dict) and isinstance(event.get("System"), dict):
+        system = event["System"]
+        number, data, when = system.get("EventID"), event.get("EventData"), system.get("TimeCreated")
+        if isinstance(number, dict):
+            number = number.get("#text")
+        if isinstance(when, dict) and isinstance(when.get("#attributes"), dict):
+            when = when["#attributes"].get("SystemTime")
+    else:
+        return item
+    flat = dict(item, **(data if isinstance(data, dict) else {}), EventID=number)
+    flat.setdefault("timestamp", when)
+    return flat
+
+
 def from_windows(item: dict) -> dict:
     """A Windows security event exported with EventID, TargetUserName and IpAddress."""
     number = str(item.get("EventID", item.get("event_id", "")))
@@ -231,7 +250,7 @@ def from_windows(item: dict) -> dict:
 def normalize(events: Iterable[dict]) -> List[dict]:
     normalized = []
     for event in events:
-        item = from_windows(dict(event))
+        item = from_windows(flat_windows(dict(event)))
         item["type"] = str(item.get("type") or "unknown").lower()
         item["severity"] = str(item.get("severity") or "info").lower()
         item["source"] = named(item, "source", ("ip", "address"), ("src_ip", "source_ip", "source.ip"))

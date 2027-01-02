@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reads Windows events as exported by Winlogbeat and `evtx_dump`.
 - A new administrator that Windows names only by SID is reported under that SID, not as `-`.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
