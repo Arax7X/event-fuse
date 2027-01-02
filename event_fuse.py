@@ -202,7 +202,9 @@ def from_windows(item: dict) -> dict:
     domain_admins = number in {"4728", "4756"} and str(item.get("TargetSid")).endswith(("-512", "-519"))
     local_admins = number == "4732" and str(item.get("TargetSid")) == "S-1-5-32-544"
     if (domain_admins or local_admins) and "type" not in item:
-        item.update(type="admin_granted", user=item.get("MemberName") or item.get("MemberSid"))
+        # For local accounts Windows writes "-" as the name and gives only the SID.
+        name = item.get("MemberName")
+        item.update(type="admin_granted", user=name if name and name != "-" else item.get("MemberSid"))
         return item
     if number == "4720" and "type" not in item:
         item.update(type="account_created", user=item.get("TargetUserName"))
