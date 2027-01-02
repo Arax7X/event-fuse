@@ -283,16 +283,25 @@ def in_time_order(events: List[dict]) -> List[dict]:
     return [event for _, event in sorted(zip(times, events), key=lambda pair: pair[0])]
 
 
-def busiest(events: List[dict], window: Optional[float], size=len) -> int:
-    """The largest size of any group of these events that falls within the window."""
+def busiest(events: List[dict], window: Optional[float], key=None) -> int:
+    """The most of these events that fall within the window, or of the different values key gives them."""
     if window is None:
-        return size(events)
+        return len(events) if key is None else len({key(event) for event in events})
     best, start = 0, 0
     times = [event_time(event) for event in events]
+    keys = None if key is None else [key(event) for event in events]
+    # The values now in the window, counted as it moves, so that each event is handled twice at most.
+    inside = Counter()
     for end, moment in enumerate(times):
+        if keys:
+            inside[keys[end]] += 1
         while moment - times[start] > window:
+            if keys:
+                inside[keys[start]] -= 1
+                if not inside[keys[start]]:
+                    del inside[keys[start]]
             start += 1
-        best = max(best, size(events[start:end + 1]))
+        best = max(best, end - start + 1 if keys is None else len(inside))
     return best
 
 
@@ -336,7 +345,7 @@ def correlate(events: List[dict], network_threshold: int = 20, window: Optional[
                 "recommendation": "Review authentication throttling, source reputation, and access controls.",
             })
         tried = busiest([event for event in failures_here if event.get("user")], window,
-                        lambda group: len({str(event["user"]) for event in group}))
+                        lambda event: str(event["user"]))
         if tried >= 5:
             incidents.append({
                 "kind": "password-spraying",
