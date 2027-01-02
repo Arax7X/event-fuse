@@ -486,7 +486,8 @@ def trusted(source, networks) -> bool:
 
 
 def markdown_table(header, rows):
-    cell = lambda value: str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    # A user name is typed by whoever connects, and must not become a picture, link or tag.
+    cell = lambda value: re.sub(r"([\\|\[\]<`])", r"\\\1", str(value)).replace("\r", " ").replace("\n", " ")
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(map(cell, row)) + " |" for row in rows]
     return "\n".join(lines)

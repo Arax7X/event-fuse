@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Names in the Markdown table can no longer add pictures, links or HTML to it.
 - `--window` no longer takes minutes when one source has very many events.
 - Reads Windows events as exported by Winlogbeat and `evtx_dump`.
 - A new administrator that Windows names only by SID is reported under that SID, not as `-`.
