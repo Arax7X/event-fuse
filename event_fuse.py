@@ -268,7 +268,9 @@ def event_time(event: dict) -> Optional[float]:
         # Many tools write milliseconds; no log is from the year 5000 in seconds.
         return value / 1000 if value > 1e11 else float(value)
     try:
-        moment = datetime.fromisoformat(re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", str(value).replace("Z", "+00:00")))
+        # Python before 3.11 reads a fraction of a second only when it has six digits; Windows writes seven.
+        text = re.sub(r"(:\d\d)\.(\d+)", lambda m: m.group(1) + "." + m.group(2)[:6].ljust(6, "0"), str(value))
+        moment = datetime.fromisoformat(re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", text.replace("Z", "+00:00")))
     except ValueError:
         return None
     # A time without a zone is read as UTC.
